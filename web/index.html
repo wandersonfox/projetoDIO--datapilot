@@ -1,0 +1,2405 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DataPilot — Painel de Vendas</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --bg-elevated: #11182c;
+      --bg-card: #131c33;
+      --bg-hover: #1a2542;
+      --bg-input: #0e1528;
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --primary: #6366f1;
+      --primary-soft: rgba(99, 102, 241, 0.16);
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.15);
+      --sky: #38bdf8;
+      --sky-soft: rgba(56, 189, 248, 0.15);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.15);
+      --rose: #f43f5e;
+      --rose-soft: rgba(244, 63, 94, 0.15);
+      --violet: #a855f7;
+      --shadow: 0 12px 32px rgba(2, 6, 23, 0.35);
+      --radius: 14px;
+      --radius-sm: 10px;
+      --sidebar-w: 248px;
+    }
+
+    html[data-theme="light"] {
+      --bg: #f1f5f9;
+      --bg-elevated: #ffffff;
+      --bg-card: #ffffff;
+      --bg-hover: #f8fafc;
+      --bg-input: #f8fafc;
+      --border: rgba(15, 23, 42, 0.1);
+      --border-strong: rgba(15, 23, 42, 0.2);
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-dim: #64748b;
+      --primary: #4f46e5;
+      --primary-soft: rgba(79, 70, 229, 0.1);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.12);
+      --sky: #0284c7;
+      --sky-soft: rgba(2, 132, 199, 0.12);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.12);
+      --rose: #e11d48;
+      --rose-soft: rgba(225, 29, 72, 0.12);
+      --violet: #7c3aed;
+      --shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(900px 500px at 85% -10%, rgba(99, 102, 241, 0.12), transparent 60%),
+        radial-gradient(700px 420px at 15% 0%, rgba(16, 185, 129, 0.08), transparent 55%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    .app {
+      display: grid;
+      grid-template-columns: var(--sidebar-w) 1fr;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      background: var(--bg-elevated);
+      border-right: 1px solid var(--border);
+      padding: 22px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 4px 8px;
+    }
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #6366f1, #10b981);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(99, 102, 241, 0.35);
+      flex-shrink: 0;
+    }
+    .brand-name { font-size: 1.08rem; font-weight: 700; letter-spacing: -0.02em; }
+    .brand-sub { font-size: 0.72rem; color: var(--text-dim); margin-top: -1px; }
+
+    .nav { display: flex; flex-direction: column; gap: 4px; }
+    .nav-label {
+      font-size: 0.68rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+      padding: 0 10px 6px;
+    }
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: left;
+    }
+    .nav-btn:hover { background: var(--bg-hover); color: var(--text); }
+    .nav-btn.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-color: rgba(99, 102, 241, 0.25);
+      font-weight: 600;
+    }
+    .nav-btn svg { flex-shrink: 0; opacity: 0.9; }
+
+    .sidebar-footer {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .status-box {
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+    }
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 0 3px var(--emerald-soft);
+    }
+    .status-meta { color: var(--text-dim); margin-top: 5px; font-size: 0.73rem; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) { background: var(--bg-hover); border-color: var(--border-strong); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.3);
+    }
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.08);
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-emerald {
+      background: var(--emerald-soft);
+      border-color: rgba(16, 185, 129, 0.35);
+      color: var(--emerald);
+    }
+    .btn-emerald:hover:not(:disabled) { background: rgba(16, 185, 129, 0.24); }
+    .btn-sm { padding: 6px 11px; font-size: 0.78rem; }
+    .btn-full { width: 100%; }
+
+    /* Main */
+    .main {
+      padding: 24px 28px 40px;
+      max-width: 1460px;
+      width: 100%;
+      margin: 0 auto;
+      min-width: 0;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .page-title { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.025em; }
+    .page-sub { font-size: 0.86rem; color: var(--text-muted); margin-top: 2px; }
+    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+    .badge-primary { background: var(--primary-soft); color: var(--primary); }
+    .badge-emerald { background: var(--emerald-soft); color: var(--emerald); }
+    .badge-rose { background: var(--rose-soft); color: var(--rose); }
+    .badge-amber { background: var(--amber-soft); color: var(--amber); }
+    .badge-sky { background: var(--sky-soft); color: var(--sky); }
+
+    /* Filter Bar */
+    .filter-bar {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(130px, 1fr)) auto;
+      gap: 10px;
+      align-items: end;
+      padding: 14px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 18px;
+    }
+    .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+    .field label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+    }
+    select, input[type="text"], input[type="search"] {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text);
+      font-size: 0.84rem;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    select:focus, input[type="text"]:focus, input[type="search"]:focus {
+      border-color: var(--primary);
+    }
+
+    /* Tabs */
+    .tab-pane { display: none; animation: fadeIn 0.2s ease; }
+    .tab-pane.active { display: block; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi-card:hover { transform: translateY(-2px); border-color: var(--border-strong); }
+    .kpi-card::after {
+      content: "";
+      position: absolute;
+      inset: 0 auto auto 0;
+      width: 100%;
+      height: 2px;
+      background: var(--accent, var(--primary));
+      opacity: 0.7;
+    }
+    .kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .kpi-label { font-size: 0.8rem; color: var(--text-muted); font-weight: 500; }
+    .kpi-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      background: var(--accent-soft, var(--primary-soft));
+      color: var(--accent, var(--primary));
+    }
+    .kpi-value {
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-foot { font-size: 0.76rem; color: var(--text-dim); }
+
+    /* Insights Strip */
+    .insights-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .insight-pill {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+    }
+    .insight-k { font-size: 0.7rem; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+    .insight-v { font-size: 0.9rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .insight-s { font-size: 0.74rem; color: var(--text-muted); }
+
+    /* Card & Grids */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      min-width: 0;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .card-title { font-size: 0.98rem; font-weight: 700; letter-spacing: -0.01em; }
+    .card-sub { font-size: 0.76rem; color: var(--text-dim); margin-top: 1px; }
+
+    .grid-main {
+      display: grid;
+      grid-template-columns: 1.75fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .grid-two {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    /* Chart Toggle */
+    .segmented {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 8px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .seg-btn.active { background: var(--primary); color: #fff; }
+
+    .chart-wrap { width: 100%; height: 270px; position: relative; }
+    .chart-wrap svg { width: 100%; height: 100%; overflow: visible; }
+
+    /* Donut */
+    .donut-layout {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+      justify-content: center;
+      min-height: 240px;
+    }
+    .donut-svg-wrap { width: 190px; height: 190px; position: relative; flex-shrink: 0; }
+    .donut-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      text-align: center;
+    }
+    .donut-center-k { font-size: 0.7rem; color: var(--text-dim); text-transform: uppercase; font-weight: 600; }
+    .donut-center-v { font-size: 1rem; font-weight: 700; margin-top: 2px; }
+    .legend { display: flex; flex-direction: column; gap: 9px; flex: 1; min-width: 150px; }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.82rem;
+      padding: 5px 8px;
+      border-radius: 8px;
+      transition: background 0.15s ease;
+    }
+    .legend-item:hover { background: var(--bg-hover); }
+    .legend-left { display: flex; align-items: center; gap: 8px; }
+    .legend-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+    .legend-val { font-weight: 700; font-size: 0.8rem; }
+    .legend-pct { font-size: 0.72rem; color: var(--text-dim); }
+
+    /* Bars */
+    .bar-list { display: flex; flex-direction: column; gap: 12px; }
+    .bar-row { display: flex; flex-direction: column; gap: 5px; }
+    .bar-meta { display: flex; justify-content: space-between; gap: 10px; font-size: 0.82rem; }
+    .bar-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar-num { color: var(--text-muted); font-size: 0.78rem; white-space: nowrap; }
+    .bar-num strong { color: var(--text); }
+    .bar-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--bg-input);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Status Stack */
+    .status-stack {
+      height: 16px;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      background: var(--bg-input);
+      margin: 12px 0 18px;
+    }
+    .status-seg-ok { background: linear-gradient(90deg, #10b981, #34d399); transition: width 0.35s ease; }
+    .status-seg-bad { background: linear-gradient(90deg, #f43f5e, #fb7185); transition: width 0.35s ease; }
+    .status-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .mini-stat {
+      padding: 13px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+    }
+    .mini-stat-label { font-size: 0.74rem; color: var(--text-muted); display: flex; align-items: center; gap: 6px; }
+    .mini-stat-val { font-size: 1.28rem; font-weight: 700; margin-top: 4px; }
+    .mini-stat-sub { font-size: 0.74rem; color: var(--text-dim); margin-top: 2px; }
+
+    /* Table */
+    .table-tools {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .search-box { position: relative; flex: 1; min-width: 220px; max-width: 380px; }
+    .search-box svg {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-dim);
+      pointer-events: none;
+    }
+    .search-box input { padding-left: 34px; }
+
+    .table-wrap { width: 100%; overflow-x: auto; border-radius: var(--radius-sm); border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    thead th {
+      background: var(--bg-input);
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 11px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+    }
+    thead th:hover { color: var(--text); }
+    thead th.num, tbody td.num { text-align: right; }
+    tbody td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: var(--bg-hover); }
+
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 14px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+    }
+    .page-btns { display: flex; align-items: center; gap: 6px; }
+
+    /* ETL Tab */
+    .pipeline-flow {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .pipe-step {
+      padding: 14px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+    .pipe-step-tag { font-size: 0.68rem; color: var(--primary); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+    .pipe-step-name { font-size: 0.86rem; font-weight: 700; margin-top: 4px; word-break: break-word; }
+    .pipe-step-sub { font-size: 0.72rem; color: var(--text-dim); margin-top: 2px; }
+    .pipe-arrow { color: var(--text-dim); font-size: 1.2rem; font-weight: 700; text-align: center; }
+
+    .dropzone {
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius);
+      padding: 28px 20px;
+      text-align: center;
+      background: var(--bg-input);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .dropzone-title { font-size: 0.94rem; font-weight: 700; margin-top: 8px; }
+    .dropzone-sub { font-size: 0.78rem; color: var(--text-muted); margin-top: 4px; }
+
+    .terminal {
+      background: #070b14;
+      color: #cbd5e1;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      font-family: "Cascadia Code", "Consolas", ui-monospace, monospace;
+      font-size: 0.78rem;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .col-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .chip {
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      font-family: ui-monospace, monospace;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    /* Tooltip & Toast */
+    .tooltip {
+      position: fixed;
+      pointer-events: none;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 0.78rem;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      z-index: 999;
+      opacity: 0;
+      transition: opacity 0.12s ease;
+      max-width: 240px;
+    }
+    .tooltip.show { opacity: 1; }
+    .tooltip-title { font-weight: 700; margin-bottom: 3px; }
+    .tooltip-row { display: flex; justify-content: space-between; gap: 12px; color: #cbd5e1; }
+    .tooltip-row strong { color: #fff; }
+
+    .toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 1000;
+    }
+    .toast {
+      background: var(--bg-elevated);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--primary);
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 0.84rem;
+      box-shadow: var(--shadow);
+      min-width: 260px;
+      max-width: 380px;
+      animation: slideIn 0.2s ease;
+    }
+    .toast.ok { border-left-color: var(--emerald); }
+    .toast.err { border-left-color: var(--rose); }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(16px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .empty {
+      padding: 36px 20px;
+      text-align: center;
+      color: var(--text-dim);
+      font-size: 0.88rem;
+    }
+
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid currentColor;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Chat IA */
+    .chat-shell {
+      display: flex;
+      flex-direction: column;
+      height: calc(100vh - 225px);
+      min-height: 520px;
+      padding: 0;
+      overflow: hidden;
+    }
+    .chat-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .chat-header-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .chat-header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .chat-config {
+      display: none;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-input);
+    }
+    .chat-config.open { display: block; animation: fadeIn 0.16s ease; }
+    .chat-config-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 1.1fr 1.5fr auto;
+      gap: 10px;
+      align-items: end;
+    }
+    .chat-config-hint {
+      margin-top: 9px;
+      font-size: 0.76rem;
+      color: var(--text-dim);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .provider-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .chat-welcome {
+      max-width: 720px;
+      margin: 18px auto 0;
+      text-align: center;
+      padding: 16px;
+    }
+    .chat-welcome-icon {
+      width: 50px;
+      height: 50px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #6366f1, #10b981);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      margin: 0 auto 12px;
+      box-shadow: 0 8px 24px rgba(99, 102, 241, 0.35);
+    }
+    .chat-welcome h3 { font-size: 1.15rem; font-weight: 700; margin-bottom: 6px; }
+    .chat-welcome p { font-size: 0.86rem; color: var(--text-muted); margin-bottom: 18px; }
+    .prompt-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      text-align: left;
+    }
+    .prompt-chip {
+      padding: 10px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: left;
+    }
+    .prompt-chip:hover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      transform: translateY(-1px);
+    }
+
+    .msg {
+      display: flex;
+      gap: 10px;
+      max-width: 86%;
+      animation: fadeIn 0.18s ease;
+    }
+    .msg.user { align-self: flex-end; flex-direction: row-reverse; }
+    .msg.assistant { align-self: flex-start; }
+    .msg-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .msg.user .msg-avatar { background: var(--primary); color: #fff; }
+    .msg.assistant .msg-avatar {
+      background: linear-gradient(135deg, #6366f1, #10b981);
+      color: #fff;
+    }
+    .msg-body {
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      line-height: 1.55;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text);
+      min-width: 0;
+      overflow-x: auto;
+    }
+    .msg.user .msg-body {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .msg-body h3, .msg-body h4 { font-size: 0.96rem; margin-bottom: 6px; }
+    .msg-body ul { margin: 6px 0 6px 18px; display: flex; flex-direction: column; gap: 3px; }
+    .msg-body p + p { margin-top: 7px; }
+    .msg-body code {
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: rgba(148, 163, 184, 0.18);
+      font-family: "Cascadia Code", "Consolas", ui-monospace, monospace;
+      font-size: 0.8em;
+    }
+    .msg-body blockquote {
+      margin: 8px 0 2px;
+      padding: 7px 11px;
+      border-left: 3px solid var(--amber);
+      background: var(--amber-soft);
+      border-radius: 0 8px 8px 0;
+      font-size: 0.82rem;
+    }
+    .msg-table-wrap {
+      margin-top: 10px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      overflow-x: auto;
+      background: var(--bg-card);
+    }
+    .msg-table-wrap table { font-size: 0.79rem; }
+    .msg-table-wrap th { padding: 7px 10px; cursor: default; }
+    .msg-table-wrap td { padding: 7px 10px; }
+    .msg-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 5px;
+      font-size: 0.71rem;
+      color: var(--text-dim);
+    }
+    .msg.user .msg-meta { justify-content: flex-end; }
+    .copy-link {
+      border: none;
+      background: transparent;
+      color: var(--text-dim);
+      font-size: 0.71rem;
+      cursor: pointer;
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+    .copy-link:hover { color: var(--text); background: var(--bg-hover); }
+
+    .typing {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+      padding: 4px 2px;
+    }
+    .typing span {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      animation: bounce 1.2s infinite ease-in-out;
+    }
+    .typing span:nth-child(2) { animation-delay: 0.15s; }
+    .typing span:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes bounce {
+      0%, 80%, 100% { transform: scale(0.65); opacity: 0.45; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+
+    .chat-composer {
+      border-top: 1px solid var(--border);
+      padding: 12px 16px;
+      background: var(--bg-elevated);
+    }
+    .composer-row { display: flex; gap: 10px; align-items: flex-end; }
+    .composer-row textarea {
+      flex: 1;
+      resize: none;
+      min-height: 44px;
+      max-height: 130px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.88rem;
+      outline: none;
+      line-height: 1.4;
+    }
+    .composer-row textarea:focus { border-color: var(--primary); }
+    .composer-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 6px;
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      flex-wrap: wrap;
+    }
+
+    input[type="password"] {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      font-size: 0.84rem;
+      outline: none;
+    }
+    input[type="password"]:focus { border-color: var(--primary); }
+
+    @media (max-width: 1180px) {
+      .chat-config-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 820px) {
+      .chat-shell { height: auto; min-height: 540px; }
+      .chat-config-grid, .prompt-grid { grid-template-columns: 1fr; }
+      .msg { max-width: 96%; }
+    }
+
+    @media (max-width: 1180px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .insights-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-main, .grid-two { grid-template-columns: 1fr; }
+      .filter-bar { grid-template-columns: repeat(3, minmax(120px, 1fr)); }
+      .pipeline-flow { grid-template-columns: 1fr; }
+      .pipe-arrow { transform: rotate(90deg); }
+    }
+
+    @media (max-width: 820px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar {
+        position: static;
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .nav { flex-direction: row; flex-wrap: wrap; }
+      .nav-btn { width: auto; }
+      .sidebar-footer { flex-direction: row; flex-wrap: wrap; align-items: center; }
+      .main { padding: 18px 14px 32px; }
+      .kpi-grid, .insights-strip, .filter-bar { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 3v18h18" />
+            <path d="M7 14l4-4 4 3 5-6" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">DataPilot</div>
+          <div class="brand-sub">Analytics & ETL</div>
+        </div>
+      </div>
+
+      <nav class="nav" aria-label="Navegação principal">
+        <div class="nav-label">Painel</div>
+        <button class="nav-btn active" data-tab="overview">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+          Visão Geral
+        </button>
+        <button class="nav-btn" data-tab="orders">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h6"/></svg>
+          Pedidos
+        </button>
+        <button class="nav-btn" data-tab="chat">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7v4M10 9h4"/></svg>
+          <span>Chat IA</span>
+          <span class="badge badge-emerald" id="nav-chat-badge" style="margin-left:auto;font-size:0.64rem;padding:2px 6px;">Local</span>
+        </button>
+        <button class="nav-btn" data-tab="etl">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
+          Pipeline ETL
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="status-box">
+          <div class="status-row">
+            <span class="dot"></span>
+            <span id="sidebar-status-title">sales_clean.csv</span>
+          </div>
+          <div class="status-meta" id="sidebar-status-meta">Carregando base...</div>
+        </div>
+
+        <button class="btn btn-primary btn-full" id="btn-run-etl-side">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          Executar ETL
+        </button>
+
+        <button class="btn btn-full" id="btn-theme">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <span id="theme-label">Tema Claro</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h1 class="page-title" id="page-title">Visão Geral de Vendas</h1>
+          <p class="page-sub" id="page-sub">Métricas calculadas em tempo real usando <code>src/metrics.py</code></p>
+        </div>
+        <div class="topbar-actions">
+          <span class="badge badge-primary" id="active-filter-badge">Sem filtros ativos</span>
+          <button class="btn btn-emerald" id="btn-export">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Exportar CSV
+          </button>
+        </div>
+      </header>
+
+      <!-- Global Filter Bar -->
+      <section class="filter-bar" id="filter-bar" aria-label="Filtros do painel">
+        <div class="field">
+          <label for="f-mes">Mês</label>
+          <select id="f-mes"><option value="todos">Todos os meses</option></select>
+        </div>
+        <div class="field">
+          <label for="f-categoria">Categoria</label>
+          <select id="f-categoria"><option value="todos">Todas as categorias</option></select>
+        </div>
+        <div class="field">
+          <label for="f-canal">Canal</label>
+          <select id="f-canal"><option value="todos">Todos os canais</option></select>
+        </div>
+        <div class="field">
+          <label for="f-cidade">Cidade</label>
+          <select id="f-cidade"><option value="todos">Todas as cidades</option></select>
+        </div>
+        <div class="field">
+          <label for="f-status">Status</label>
+          <select id="f-status"><option value="todos">Todos os status</option></select>
+        </div>
+        <button class="btn" id="btn-clear-filters" title="Limpar todos os filtros">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          Limpar
+        </button>
+      </section>
+
+      <!-- TAB: OVERVIEW -->
+      <section class="tab-pane active" id="tab-overview">
+        <div class="kpi-grid">
+          <article class="kpi-card" style="--accent: var(--emerald); --accent-soft: var(--emerald-soft);">
+            <div class="kpi-top">
+              <span class="kpi-label">Receita Total</span>
+              <span class="kpi-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
+            </div>
+            <div class="kpi-value" id="kpi-revenue">R$ 0,00</div>
+            <div class="kpi-foot" id="kpi-revenue-foot">Pedidos concluídos</div>
+          </article>
+
+          <article class="kpi-card" style="--accent: var(--primary); --accent-soft: var(--primary-soft);">
+            <div class="kpi-top">
+              <span class="kpi-label">Pedidos Concluídos</span>
+              <span class="kpi-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></span>
+            </div>
+            <div class="kpi-value" id="kpi-orders">0</div>
+            <div class="kpi-foot" id="kpi-orders-foot">de 0 pedidos totais</div>
+          </article>
+
+          <article class="kpi-card" style="--accent: var(--sky); --accent-soft: var(--sky-soft);">
+            <div class="kpi-top">
+              <span class="kpi-label">Produtos Vendidos</span>
+              <span class="kpi-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></span>
+            </div>
+            <div class="kpi-value" id="kpi-products">0</div>
+            <div class="kpi-foot">Unidades em pedidos concluídos</div>
+          </article>
+
+          <article class="kpi-card" style="--accent: var(--violet); --accent-soft: rgba(168,85,247,0.16);">
+            <div class="kpi-top">
+              <span class="kpi-label">Clientes Únicos</span>
+              <span class="kpi-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+            </div>
+            <div class="kpi-value" id="kpi-clients">0</div>
+            <div class="kpi-foot">Com ao menos 1 pedido concluído</div>
+          </article>
+
+          <article class="kpi-card" style="--accent: var(--amber); --accent-soft: var(--amber-soft);">
+            <div class="kpi-top">
+              <span class="kpi-label">Ticket Médio</span>
+              <span class="kpi-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></span>
+            </div>
+            <div class="kpi-value" id="kpi-ticket">R$ 0,00</div>
+            <div class="kpi-foot">Receita média por pedido concluído</div>
+          </article>
+
+          <article class="kpi-card" style="--accent: var(--rose); --accent-soft: var(--rose-soft);">
+            <div class="kpi-top">
+              <span class="kpi-label">Taxa de Cancelamento</span>
+              <span class="kpi-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg></span>
+            </div>
+            <div class="kpi-value" id="kpi-cancel">0,0%</div>
+            <div class="kpi-foot" id="kpi-cancel-foot">0 pedidos cancelados</div>
+          </article>
+        </div>
+
+        <!-- Insights Strip -->
+        <div class="insights-strip" id="insights-strip"></div>
+
+        <!-- Main Charts -->
+        <div class="grid-main">
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Receita Mensal</h2>
+                <p class="card-sub">Evolução mensal dos pedidos concluídos (<code>monthly_revenue</code>)</p>
+              </div>
+              <div class="segmented" role="group" aria-label="Tipo de gráfico">
+                <button class="seg-btn active" data-chart-mode="area">Área</button>
+                <button class="seg-btn" data-chart-mode="bar">Barras</button>
+              </div>
+            </div>
+            <div class="chart-wrap" id="chart-monthly"></div>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Vendas por Canal</h2>
+                <p class="card-sub">Participação na receita concluída</p>
+              </div>
+            </div>
+            <div id="chart-channel"></div>
+          </article>
+        </div>
+
+        <!-- Secondary Row -->
+        <div class="grid-two">
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Receita por Categoria</h2>
+                <p class="card-sub">Desempenho por grupo de produtos</p>
+              </div>
+            </div>
+            <div class="bar-list" id="chart-category"></div>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Status dos Pedidos</h2>
+                <p class="card-sub">Concluídos versus cancelados no recorte atual</p>
+              </div>
+            </div>
+            <div id="chart-status"></div>
+          </article>
+        </div>
+
+        <!-- Bottom Row -->
+        <div class="grid-two">
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Top 10 Produtos</h2>
+                <p class="card-sub">Ranking por faturamento concluído</p>
+              </div>
+            </div>
+            <div class="bar-list" id="chart-products"></div>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Receita por Cidade</h2>
+                <p class="card-sub">Distribuição geográfica de vendas</p>
+              </div>
+            </div>
+            <div class="bar-list" id="chart-cities"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- TAB: ORDERS -->
+      <section class="tab-pane" id="tab-orders">
+        <article class="card">
+          <div class="table-tools">
+            <div class="search-box">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="search" id="search-input" placeholder="Buscar por pedido, produto, cliente, cidade..." />
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <span class="badge badge-sky" id="table-count-badge">0 registros</span>
+              <select id="page-size" style="width:auto;">
+                <option value="12">12 / página</option>
+                <option value="25">25 / página</option>
+                <option value="50">50 / página</option>
+                <option value="100">100 / página</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th data-sort="pedido_id">Pedido</th>
+                  <th data-sort="data">Data</th>
+                  <th data-sort="produto">Produto</th>
+                  <th data-sort="categoria">Categoria</th>
+                  <th data-sort="cliente_id">Cliente</th>
+                  <th data-sort="cidade">Cidade</th>
+                  <th data-sort="canal">Canal</th>
+                  <th data-sort="quantidade" class="num">Qtd</th>
+                  <th data-sort="preco_unitario" class="num">Preço Un.</th>
+                  <th data-sort="receita" class="num">Receita</th>
+                  <th data-sort="status">Status</th>
+                </tr>
+              </thead>
+              <tbody id="orders-tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="pagination">
+            <span id="page-info">Página 1 de 1</span>
+            <div class="page-btns">
+              <button class="btn btn-sm" id="btn-prev">← Anterior</button>
+              <button class="btn btn-sm" id="btn-next">Próxima →</button>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- TAB: CHAT IA -->
+      <section class="tab-pane" id="tab-chat">
+        <article class="card chat-shell">
+          <div class="chat-header">
+            <div class="chat-header-left">
+              <span class="badge badge-emerald" id="chat-provider-badge">Modo Local (Pandas)</span>
+              <span style="font-size:0.8rem;color:var(--text-dim);" id="chat-model-label">metrics.py</span>
+            </div>
+            <div class="chat-header-actions">
+              <button class="btn btn-sm" id="btn-toggle-llm-config">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                Configurar LLM
+              </button>
+              <button class="btn btn-sm" id="btn-clear-chat">Limpar chat</button>
+            </div>
+          </div>
+
+          <div class="chat-config" id="chat-config">
+            <div class="chat-config-grid">
+              <div class="field">
+                <label for="llm-provider">Provedor</label>
+                <select id="llm-provider">
+                  <option value="auto">Automático (usa chave salva)</option>
+                  <option value="local">Modo Local (Pandas, sem API)</option>
+                  <option value="gemini">Google Gemini</option>
+                  <option value="groq">Groq</option>
+                  <option value="openai">OpenAI</option>
+                  <option value="openrouter">OpenRouter</option>
+                  <option value="ollama">Ollama (Local)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="llm-model">Modelo (opcional)</label>
+                <input type="text" id="llm-model" placeholder="Ex: gemini-2.5-flash" />
+              </div>
+              <div class="field">
+                <label for="llm-key" id="llm-key-label">Chave de API (salva no .env)</label>
+                <input type="password" id="llm-key" placeholder="Deixe vazio para manter a atual" autocomplete="off" />
+              </div>
+              <button class="btn btn-primary" id="btn-save-llm">Salvar no .env</button>
+            </div>
+            <div class="chat-config-hint">
+              <span id="llm-hint-text">O arquivo <code>.env</code> já está protegido pelo <code>.gitignore</code>. A chave nunca é exposta na interface.</span>
+            </div>
+            <div class="provider-pills" id="provider-pills"></div>
+          </div>
+
+          <div class="chat-messages" id="chat-messages">
+            <div class="chat-welcome" id="chat-welcome">
+              <div class="chat-welcome-icon" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7v4M10 9h4"/></svg>
+              </div>
+              <h3>Converse com os dados de vendas</h3>
+              <p>Faça perguntas em português sobre receita, cancelamentos, produtos, canais, cidades, clientes ou pedidos específicos. Funciona offline no modo local e também com LLMs reais (Gemini, Groq, OpenAI, OpenRouter ou Ollama).</p>
+              <div class="prompt-grid" id="prompt-grid">
+                <button class="prompt-chip" data-prompt="Faça um resumo executivo das vendas">📊 Faça um resumo executivo das vendas</button>
+                <button class="prompt-chip" data-prompt="Qual foi o melhor mês e quanto vendeu?">📅 Qual foi o melhor mês e quanto vendeu?</button>
+                <button class="prompt-chip" data-prompt="Quais os 5 produtos que mais faturaram?">🏆 Quais os 5 produtos que mais faturaram?</button>
+                <button class="prompt-chip" data-prompt="Onde estão os maiores cancelamentos?">⚠️ Onde estão os maiores cancelamentos?</button>
+                <button class="prompt-chip" data-prompt="Compare a receita por canal">🛒 Compare a receita por canal</button>
+                <button class="prompt-chip" data-prompt="Quem são os 5 melhores clientes?">👥 Quem são os 5 melhores clientes?</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="chat-composer">
+            <div class="composer-row">
+              <textarea id="chat-input" rows="1" placeholder="Ex: Quanto vendeu Eletrônicos? ou Qual a taxa de cancelamento por canal?"></textarea>
+              <button class="btn btn-primary" id="btn-send-chat" style="height:44px;padding:0 18px;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                Enviar
+              </button>
+            </div>
+            <div class="composer-foot">
+              <span id="chat-scope-note">Analisando toda a base (500 linhas) · filtros do topo se aplicam ao chat.</span>
+              <span>Enter para enviar · Shift+Enter para nova linha</span>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- TAB: ETL PIPELINE -->
+      <section class="tab-pane" id="tab-etl">
+        <article class="card" style="margin-bottom:16px;">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Fluxo do Pipeline de Dados</h2>
+              <p class="card-sub">Arquitetura real conectada aos arquivos do seu projeto</p>
+            </div>
+            <button class="btn btn-primary" id="btn-run-etl-main">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              Executar src/preprocess.py
+            </button>
+          </div>
+          <div class="pipeline-flow">
+            <div class="pipe-step">
+              <div class="pipe-step-tag">Extração</div>
+              <div class="pipe-step-name">data/sales.csv</div>
+              <div class="pipe-step-sub" id="pipe-raw-sub">—</div>
+            </div>
+            <div class="pipe-arrow">→</div>
+            <div class="pipe-step">
+              <div class="pipe-step-tag">Transformação</div>
+              <div class="pipe-step-name">src/preprocess.py</div>
+              <div class="pipe-step-sub">datas, status, duplicatas, receita</div>
+            </div>
+            <div class="pipe-arrow">→</div>
+            <div class="pipe-step">
+              <div class="pipe-step-tag">Carga</div>
+              <div class="pipe-step-name">sales_clean.csv</div>
+              <div class="pipe-step-sub" id="pipe-clean-sub">—</div>
+            </div>
+            <div class="pipe-arrow">→</div>
+            <div class="pipe-step">
+              <div class="pipe-step-tag">Analytics</div>
+              <div class="pipe-step-name">src/metrics.py</div>
+              <div class="pipe-step-sub">KPIs & agregações</div>
+            </div>
+          </div>
+        </article>
+
+        <div class="grid-two">
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Qualidade & Arquivos</h2>
+                <p class="card-sub">Comparativo entre base bruta e base processada</p>
+              </div>
+            </div>
+            <div id="etl-files-info" style="display:flex;flex-direction:column;gap:12px;"></div>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Importar Novo CSV</h2>
+                <p class="card-sub">Substitui <code>data/sales.csv</code> e reexecuta o ETL automaticamente</p>
+              </div>
+            </div>
+            <div class="dropzone" id="dropzone">
+              <input type="file" id="file-input" accept=".csv,text/csv" hidden />
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <div class="dropzone-title">Clique para escolher ou arraste seu CSV aqui</div>
+              <div class="dropzone-sub">Aceita separador vírgula (<code>,</code>) ou ponto e vírgula (<code>;</code>)</div>
+            </div>
+            <div class="col-chips" aria-label="Colunas esperadas">
+              <span class="chip">pedido_id</span><span class="chip">data</span>
+              <span class="chip">produto</span><span class="chip">categoria</span>
+              <span class="chip">cliente_id</span><span class="chip">cidade</span>
+              <span class="chip">canal</span><span class="chip">quantidade</span>
+              <span class="chip">preco_unitario</span><span class="chip">status</span>
+            </div>
+          </article>
+        </div>
+
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Console de Execução</h2>
+              <p class="card-sub" id="etl-log-time">Aguardando execução</p>
+            </div>
+            <span class="badge badge-primary" id="etl-log-status">Pronto</span>
+          </div>
+          <pre class="terminal" id="etl-terminal">Clique em "Executar src/preprocess.py" para visualizar o diagnóstico completo.</pre>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <div class="tooltip" id="tooltip"></div>
+  <div class="toast-container" id="toasts"></div>
+
+  <script>
+    const STATE = {
+      tab: "overview",
+      chartMode: "area",
+      filters: { mes: "todos", categoria: "todos", canal: "todos", cidade: "todos", status: "todos" },
+      q: "",
+      sort: "data",
+      dir: "desc",
+      page: 1,
+      pageSize: 12,
+      filtersHydrated: false,
+      lastData: null,
+    };
+
+    const PALETTE = ["#6366f1", "#10b981", "#38bdf8", "#f59e0b", "#a855f7", "#f43f5e", "#14b8a6", "#ec4899"];
+    const MONTH_NAMES = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+
+    const fmtBRL = (v) =>
+      Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    const fmtBRLCompact = (v) => {
+      const n = Number(v || 0);
+      if (Math.abs(n) >= 1_000_000) return `R$ ${(n / 1_000_000).toFixed(1).replace(".", ",")}M`;
+      if (Math.abs(n) >= 1_000) return `R$ ${(n / 1_000).toFixed(1).replace(".", ",")}k`;
+      return `R$ ${n.toFixed(0)}`;
+    };
+    const fmtInt = (v) => Number(v || 0).toLocaleString("pt-BR");
+    const fmtPct = (v) => `${Number(v || 0).toFixed(1).replace(".", ",")}%`;
+    const fmtMonth = (ym) => {
+      const [y, m] = String(ym || "").split("-");
+      const idx = Number(m) - 1;
+      if (!y || isNaN(idx) || idx < 0 || idx > 11) return ym;
+      return `${MONTH_NAMES[idx]}/${y.slice(2)}`;
+    };
+    const fmtDateBR = (iso) => {
+      if (!iso) return "—";
+      const [y, m, d] = iso.split("-");
+      return d && m && y ? `${d}/${m}/${y}` : iso;
+    };
+    const escapeHtml = (s) =>
+      String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+
+    const $ = (sel) => document.querySelector(sel);
+    const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+    // Theme
+    const savedTheme = localStorage.getItem("datapilot-theme") || "dark";
+    setTheme(savedTheme);
+    function setTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      localStorage.setItem("datapilot-theme", theme);
+      $("#theme-label").textContent = theme === "dark" ? "Tema Claro" : "Tema Escuro";
+    }
+    $("#btn-theme").addEventListener("click", () => {
+      const cur = document.documentElement.getAttribute("data-theme");
+      setTheme(cur === "dark" ? "light" : "dark");
+    });
+
+    // Toast
+    function toast(msg, type = "info") {
+      const el = document.createElement("div");
+      el.className = `toast ${type}`;
+      el.textContent = msg;
+      $("#toasts").appendChild(el);
+      setTimeout(() => el.remove(), 4200);
+    }
+
+    // Tooltip
+    const tooltip = $("#tooltip");
+    function showTooltip(evt, title, rows) {
+      tooltip.innerHTML =
+        `<div class="tooltip-title">${escapeHtml(title)}</div>` +
+        rows
+          .map(
+            ([k, v]) =>
+              `<div class="tooltip-row"><span>${escapeHtml(k)}</span><strong>${escapeHtml(v)}</strong></div>`
+          )
+          .join("");
+      tooltip.classList.add("show");
+      moveTooltip(evt);
+    }
+    function moveTooltip(evt) {
+      const pad = 14;
+      const rect = tooltip.getBoundingClientRect();
+      let x = evt.clientX + pad;
+      let y = evt.clientY + pad;
+      if (x + rect.width > window.innerWidth - 10) x = evt.clientX - rect.width - pad;
+      if (y + rect.height > window.innerHeight - 10) y = evt.clientY - rect.height - pad;
+      tooltip.style.left = `${x}px`;
+      tooltip.style.top = `${y}px`;
+    }
+    function hideTooltip() {
+      tooltip.classList.remove("show");
+    }
+
+    // Query params
+    function buildParams() {
+      const p = new URLSearchParams();
+      for (const [k, v] of Object.entries(STATE.filters)) {
+        if (v && v !== "todos") p.set(k, v);
+      }
+      if (STATE.q.trim()) p.set("q", STATE.q.trim());
+      p.set("sort", STATE.sort);
+      p.set("dir", STATE.dir);
+      p.set("page", String(STATE.page));
+      p.set("page_size", String(STATE.pageSize));
+      return p;
+    }
+
+    function updateFilterBadge() {
+      const count =
+        Object.values(STATE.filters).filter((v) => v && v !== "todos").length +
+        (STATE.q.trim() ? 1 : 0);
+      const badge = $("#active-filter-badge");
+      badge.textContent =
+        count === 0
+          ? "Sem filtros ativos"
+          : count === 1
+          ? "1 filtro ativo"
+          : `${count} filtros ativos`;
+      badge.className = `badge ${count === 0 ? "badge-primary" : "badge-amber"}`;
+    }
+
+    async function fetchDashboard() {
+      updateFilterBadge();
+      try {
+        const res = await fetch(`/api/dashboard?${buildParams().toString()}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Erro ao carregar dados");
+        STATE.lastData = data;
+        hydrateFilters(data.filters);
+        renderAll(data);
+      } catch (err) {
+        toast(`Erro: ${err.message}`, "err");
+      }
+    }
+
+    function hydrateFilters(opts) {
+      if (STATE.filtersHydrated) return;
+      const map = [
+        ["#f-mes", opts.mes, "Todos os meses", fmtMonth],
+        ["#f-categoria", opts.categoria, "Todas as categorias", (x) => x],
+        ["#f-canal", opts.canal, "Todos os canais", (x) => x.charAt(0).toUpperCase() + x.slice(1)],
+        ["#f-cidade", opts.cidade, "Todas as cidades", (x) => x],
+        ["#f-status", opts.status, "Todos os status", (x) => (x === "concluido" ? "Concluído" : x === "cancelado" ? "Cancelado" : x)],
+      ];
+      for (const [sel, values, allLabel, labelFn] of map) {
+        const el = $(sel);
+        el.innerHTML =
+          `<option value="todos">${allLabel}</option>` +
+          values
+            .map((v) => `<option value="${escapeHtml(v)}">${escapeHtml(labelFn(v))}</option>`)
+            .join("");
+      }
+      STATE.filtersHydrated = true;
+    }
+
+    function renderAll(data) {
+      renderKPIs(data.kpis);
+      renderInsights(data.insights);
+      renderMonthlyChart(data.charts.monthly);
+      renderChannelDonut(data.charts.by_channel, data.kpis.total_revenue);
+      renderBars("#chart-category", data.charts.by_category, (i) => PALETTE[i % PALETTE.length]);
+      renderStatusCard(data.kpis);
+      renderBars("#chart-products", data.charts.top_products, () => "#6366f1", true);
+      renderBars("#chart-cities", data.charts.by_city, () => "#10b981");
+      renderTable(data.table);
+      renderPipeline(data.pipeline);
+    }
+
+    function renderKPIs(k) {
+      $("#kpi-revenue").textContent = fmtBRL(k.total_revenue);
+      $("#kpi-revenue-foot").textContent = `${fmtInt(k.total_rows_filtered)} de ${fmtInt(k.total_rows_dataset)} linhas no recorte`;
+      $("#kpi-orders").textContent = fmtInt(k.total_orders);
+      $("#kpi-orders-foot").textContent = `de ${fmtInt(k.total_all_orders)} pedidos totais`;
+      $("#kpi-products").textContent = fmtInt(k.products_sold);
+      $("#kpi-clients").textContent = fmtInt(k.unique_clients);
+      $("#kpi-ticket").textContent = fmtBRL(k.average_ticket);
+      $("#kpi-cancel").textContent = fmtPct(k.cancellation_fee);
+      $("#kpi-cancel-foot").textContent = `${fmtInt(k.cancelled_orders)} cancelados · ${fmtBRL(k.lost_revenue)} perdidos`;
+    }
+
+    function renderInsights(ins) {
+      const items = [
+        {
+          k: "Melhor Mês",
+          v: ins.best_month ? fmtMonth(ins.best_month.mes) : "—",
+          s: ins.best_month ? `${fmtBRL(ins.best_month.receita)} em receita` : "Sem dados",
+        },
+        {
+          k: "Categoria Líder",
+          v: ins.top_category ? ins.top_category.label : "—",
+          s: ins.top_category ? `${fmtPct(ins.top_category.pct)} da receita` : "Sem dados",
+        },
+        {
+          k: "Canal Principal",
+          v: ins.top_channel ? ins.top_channel.label : "—",
+          s: ins.top_channel ? `${fmtInt(ins.top_channel.pedidos)} pedidos concluídos` : "Sem dados",
+        },
+        {
+          k: "Cidade Destaque",
+          v: ins.top_city ? ins.top_city.label : "—",
+          s: ins.top_city ? fmtBRL(ins.top_city.receita) : "Sem dados",
+        },
+      ];
+      $("#insights-strip").innerHTML = items
+        .map(
+          (i) => `
+          <div class="insight-pill">
+            <span class="insight-k">${escapeHtml(i.k)}</span>
+            <span class="insight-v" style="text-transform:capitalize;">${escapeHtml(i.v)}</span>
+            <span class="insight-s tabular">${escapeHtml(i.s)}</span>
+          </div>`
+        )
+        .join("");
+    }
+
+    function renderMonthlyChart(series) {
+      const container = $("#chart-monthly");
+      if (!series || series.length === 0) {
+        container.innerHTML = `<div class="empty">Nenhum dado de receita concluída para os filtros selecionados.</div>`;
+        return;
+      }
+
+      const W = 720;
+      const H = 260;
+      const pad = { top: 20, right: 18, bottom: 38, left: 64 };
+      const innerW = W - pad.left - pad.right;
+      const innerH = H - pad.top - pad.bottom;
+      const maxVal = Math.max(...series.map((d) => d.receita), 1) * 1.15;
+
+      const yTicks = 4;
+      let gridSvg = "";
+      for (let i = 0; i <= yTicks; i++) {
+        const val = (maxVal / yTicks) * i;
+        const y = pad.top + innerH - (val / maxVal) * innerH;
+        gridSvg += `
+          <line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="currentColor" stroke-opacity="0.09" stroke-dasharray="3 4"/>
+          <text x="${pad.left - 10}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--text-dim)">${fmtBRLCompact(val)}</text>
+        `;
+      }
+
+      const stepX = series.length > 1 ? innerW / (series.length - 1) : innerW / 2;
+      let dataSvg = "";
+      let labelsSvg = "";
+
+      if (STATE.chartMode === "area") {
+        const pts = series.map((d, i) => ({
+          x: pad.left + (series.length > 1 ? i * stepX : innerW / 2),
+          y: pad.top + innerH - (d.receita / maxVal) * innerH,
+          d,
+        }));
+        const linePath = pts.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+        const areaPath = `${linePath} L${pts[pts.length - 1].x.toFixed(1)},${pad.top + innerH} L${pts[0].x.toFixed(1)},${pad.top + innerH} Z`;
+        dataSvg += `
+          <defs>
+            <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#6366f1" stop-opacity="0.42"/>
+              <stop offset="100%" stop-color="#6366f1" stop-opacity="0.02"/>
+            </linearGradient>
+          </defs>
+          <path d="${areaPath}" fill="url(#areaGrad)"/>
+          <path d="${linePath}" fill="none" stroke="#6366f1" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+        `;
+        pts.forEach((p, idx) => {
+          dataSvg += `
+            <circle cx="${p.x}" cy="${p.y}" r="4.5" fill="var(--bg-card)" stroke="#6366f1" stroke-width="2.5"/>
+            <circle class="hit-pt" data-idx="${idx}" cx="${p.x}" cy="${p.y}" r="16" fill="transparent" style="cursor:pointer;"/>
+          `;
+          labelsSvg += `<text x="${p.x}" y="${H - 12}" text-anchor="middle" font-size="11" fill="var(--text-dim)">${fmtMonth(p.d.mes)}</text>`;
+        });
+      } else {
+        const slot = innerW / series.length;
+        const barW = Math.min(44, Math.max(12, slot * 0.62));
+        series.forEach((d, idx) => {
+          const cx = pad.left + slot * idx + slot / 2;
+          const h = (d.receita / maxVal) * innerH;
+          const y = pad.top + innerH - h;
+          dataSvg += `
+            <rect class="hit-pt" data-idx="${idx}" x="${cx - barW / 2}" y="${y}" width="${barW}" height="${Math.max(h, 2)}" rx="6" fill="#6366f1" fill-opacity="0.88" style="cursor:pointer;"/>
+          `;
+          labelsSvg += `<text x="${cx}" y="${H - 12}" text-anchor="middle" font-size="11" fill="var(--text-dim)">${fmtMonth(d.mes)}</text>`;
+        });
+      }
+
+      container.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${gridSvg}${dataSvg}${labelsSvg}</svg>`;
+
+      container.querySelectorAll(".hit-pt").forEach((el) => {
+        const d = series[Number(el.dataset.idx)];
+        el.addEventListener("mouseenter", (e) => {
+          showTooltip(e, `Mês ${fmtMonth(d.mes)}`, [
+            ["Receita", fmtBRL(d.receita)],
+            ["Concluídos", fmtInt(d.pedidos_concluidos)],
+            ["Cancelados", fmtInt(d.pedidos_cancelados)],
+          ]);
+        });
+        el.addEventListener("mousemove", moveTooltip);
+        el.addEventListener("mouseleave", hideTooltip);
+      });
+    }
+
+    function renderChannelDonut(channels, totalRev) {
+      const container = $("#chart-channel");
+      if (!channels || channels.length === 0) {
+        container.innerHTML = `<div class="empty">Sem vendas concluídas neste recorte.</div>`;
+        return;
+      }
+      const r = 68;
+      const cx = 95;
+      const cy = 95;
+      const circ = 2 * Math.PI * r;
+      let offset = 0;
+
+      const slices = channels
+        .map((c, idx) => {
+          const frac = totalRev > 0 ? c.receita / totalRev : 0;
+          const dash = frac * circ;
+          const color = PALETTE[idx % PALETTE.length];
+          const svg = `<circle class="donut-slice" data-idx="${idx}" cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${color}" stroke-width="26" stroke-dasharray="${dash} ${circ}" stroke-dashoffset="${-offset}" transform="rotate(-90 ${cx} ${cy})" style="cursor:pointer;transition:opacity 0.15s ease;"/>`;
+          offset += dash;
+          return svg;
+        })
+        .join("");
+
+      const legend = channels
+        .map((c, idx) => {
+          const color = PALETTE[idx % PALETTE.length];
+          return `
+            <div class="legend-item">
+              <div class="legend-left">
+                <span class="legend-dot" style="background:${color};"></span>
+                <span style="text-transform:capitalize;">${escapeHtml(c.label)}</span>
+              </div>
+              <div style="text-align:right;" class="tabular">
+                <div class="legend-val">${fmtBRLCompact(c.receita)}</div>
+                <div class="legend-pct">${fmtPct(c.pct)}</div>
+              </div>
+            </div>`;
+        })
+        .join("");
+
+      container.innerHTML = `
+        <div class="donut-layout">
+          <div class="donut-svg-wrap">
+            <svg viewBox="0 0 190 190">${slices}</svg>
+            <div class="donut-center">
+              <span class="donut-center-k">Total</span>
+              <span class="donut-center-v tabular">${fmtBRLCompact(totalRev)}</span>
+            </div>
+          </div>
+          <div class="legend">${legend}</div>
+        </div>
+      `;
+
+      container.querySelectorAll(".donut-slice").forEach((el) => {
+        const c = channels[Number(el.dataset.idx)];
+        el.addEventListener("mouseenter", (e) => {
+          el.style.opacity = "0.82";
+          showTooltip(e, c.label.toUpperCase(), [
+            ["Receita", fmtBRL(c.receita)],
+            ["Participação", fmtPct(c.pct)],
+            ["Pedidos", fmtInt(c.pedidos)],
+          ]);
+        });
+        el.addEventListener("mousemove", moveTooltip);
+        el.addEventListener("mouseleave", () => {
+          el.style.opacity = "1";
+          hideTooltip();
+        });
+      });
+    }
+
+    function renderBars(selector, items, colorFn, showQty = false) {
+      const container = $(selector);
+      if (!items || items.length === 0) {
+        container.innerHTML = `<div class="empty">Sem dados para exibir.</div>`;
+        return;
+      }
+      const maxVal = Math.max(...items.map((x) => x.receita), 1);
+      container.innerHTML = items
+        .map((it, idx) => {
+          const w = (it.receita / maxVal) * 100;
+          const extra = showQty ? `${fmtInt(it.quantidade)} un.` : `${fmtPct(it.pct)}`;
+          return `
+            <div class="bar-row">
+              <div class="bar-meta">
+                <span class="bar-name">${escapeHtml(it.label)}</span>
+                <span class="bar-num tabular"><strong>${fmtBRL(it.receita)}</strong> · ${extra}</span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill" style="width:${w.toFixed(1)}%;background:${colorFn(idx)};"></div>
+              </div>
+            </div>`;
+        })
+        .join("");
+    }
+
+    function renderStatusCard(k) {
+      const total = Math.max(k.total_all_orders, 1);
+      const okPct = (k.total_orders / total) * 100;
+      const badPct = (k.cancelled_orders / total) * 100;
+      $("#chart-status").innerHTML = `
+        <div class="status-stack">
+          <div class="status-seg-ok" style="width:${okPct.toFixed(1)}%" title="Concluídos"></div>
+          <div class="status-seg-bad" style="width:${badPct.toFixed(1)}%" title="Cancelados"></div>
+        </div>
+        <div class="status-cards">
+          <div class="mini-stat">
+            <div class="mini-stat-label"><span class="legend-dot" style="background:var(--emerald);"></span>Concluídos</div>
+            <div class="mini-stat-val tabular">${fmtInt(k.total_orders)}</div>
+            <div class="mini-stat-sub tabular">${fmtPct(okPct)} · ${fmtBRL(k.total_revenue)}</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-stat-label"><span class="legend-dot" style="background:var(--rose);"></span>Cancelados</div>
+            <div class="mini-stat-val tabular">${fmtInt(k.cancelled_orders)}</div>
+            <div class="mini-stat-sub tabular">${fmtPct(badPct)} · ${fmtBRL(k.lost_revenue)}</div>
+          </div>
+        </div>
+        <p style="font-size:0.78rem;color:var(--text-dim);margin-top:14px;">
+          💡 A taxa de cancelamento considera pedidos únicos (<code>pedido_id</code>), conforme implementado em <code>src/metrics.py</code>.
+        </p>
+      `;
+    }
+
+    function renderTable(tbl) {
+      const regLabel = tbl.total_rows === 1 ? "registro" : "registros";
+      const pedLabel = tbl.total_rows === 1 ? "pedido" : "pedidos";
+      $("#table-count-badge").textContent = `${fmtInt(tbl.total_rows)} ${regLabel}`;
+      $("#page-info").textContent = `Página ${tbl.page} de ${tbl.total_pages} (${fmtInt(tbl.total_rows)} ${pedLabel})`;
+      $("#btn-prev").disabled = tbl.page <= 1;
+      $("#btn-next").disabled = tbl.page >= tbl.total_pages;
+
+      // Sort header indicators
+      $$("thead th[data-sort]").forEach((th) => {
+        const col = th.dataset.sort;
+        const base = th.textContent.replace(/ [↑↓]$/, "");
+        th.textContent = col === tbl.sort ? `${base} ${tbl.dir === "asc" ? "↑" : "↓"}` : base;
+      });
+
+      const tbody = $("#orders-tbody");
+      if (!tbl.rows.length) {
+        tbody.innerHTML = `<tr><td colspan="11" class="empty">Nenhum pedido encontrado para os filtros aplicados.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = tbl.rows
+        .map((r) => {
+          const isOk = r.status === "concluido";
+          return `
+            <tr>
+              <td class="tabular"><strong>${escapeHtml(r.pedido_id)}</strong></td>
+              <td class="tabular">${fmtDateBR(r.data)}</td>
+              <td>${escapeHtml(r.produto)}</td>
+              <td>${escapeHtml(r.categoria)}</td>
+              <td class="tabular">${escapeHtml(r.cliente_id)}</td>
+              <td>${escapeHtml(r.cidade)}</td>
+              <td style="text-transform:capitalize;">${escapeHtml(r.canal)}</td>
+              <td class="num tabular">${fmtInt(r.quantidade)}</td>
+              <td class="num tabular">${fmtBRL(r.preco_unitario)}</td>
+              <td class="num tabular"><strong>${fmtBRL(r.receita)}</strong></td>
+              <td><span class="badge ${isOk ? "badge-emerald" : "badge-rose"}">${isOk ? "Concluído" : "Cancelado"}</span></td>
+            </tr>`;
+        })
+        .join("");
+    }
+
+    function renderPipeline(p) {
+      const raw = p.raw;
+      const clean = p.clean;
+      $("#sidebar-status-title").textContent = clean.exists ? "sales_clean.csv" : "Base pendente";
+      $("#sidebar-status-meta").textContent = clean.exists
+        ? `${fmtInt(clean.rows)} linhas · ${clean.updated_at || ""}`
+        : "Execute o ETL";
+
+      $("#pipe-raw-sub").textContent = raw.exists ? `${fmtInt(raw.rows)} linhas · ${raw.size_kb} KB` : "Não encontrado";
+      $("#pipe-clean-sub").textContent = clean.exists ? `${fmtInt(clean.rows)} linhas · ${clean.size_kb} KB` : "Não encontrado";
+
+      $("#etl-files-info").innerHTML = `
+        <div class="mini-stat">
+          <div class="mini-stat-label"><strong>Base Bruta:</strong> <code>${escapeHtml(raw.path)}</code></div>
+          <div class="mini-stat-sub tabular" style="margin-top:6px;">
+            Linhas: <strong>${raw.rows ?? "—"}</strong> · Duplicatas: <strong>${raw.duplicates ?? "—"}</strong> · Tamanho: <strong>${raw.size_kb} KB</strong><br/>
+            Atualizado em: ${escapeHtml(raw.updated_at || "—")}
+          </div>
+        </div>
+        <div class="mini-stat">
+          <div class="mini-stat-label"><strong>Base Limpa:</strong> <code>${escapeHtml(clean.path)}</code></div>
+          <div class="mini-stat-sub tabular" style="margin-top:6px;">
+            Linhas: <strong>${clean.rows ?? "—"}</strong> · Nulos: <strong>${clean.nulls ?? "—"}</strong> · Tamanho: <strong>${clean.size_kb} KB</strong><br/>
+            Atualizado em: ${escapeHtml(clean.updated_at || "—")}
+          </div>
+          <div class="col-chips">${(clean.columns || []).map((c) => `<span class="chip">${escapeHtml(c)}</span>`).join("")}</div>
+        </div>
+      `;
+
+      if (p.last_log && p.last_log.timestamp) {
+        $("#etl-log-time").textContent = `Última execução: ${p.last_log.timestamp}`;
+        $("#etl-terminal").textContent = p.last_log.output;
+        const ok = p.last_log.returncode === 0;
+        const st = $("#etl-log-status");
+        st.textContent = ok ? "Sucesso" : "Erro";
+        st.className = `badge ${ok ? "badge-emerald" : "badge-rose"}`;
+      }
+    }
+
+    // Navigation
+    const TAB_META = {
+      overview: ["Visão Geral de Vendas", "Métricas calculadas em tempo real usando src/metrics.py"],
+      orders: ["Explorar Pedidos", "Pesquise, ordene e exporte os registros processados"],
+      chat: ["Converse com os Dados", "Assistente analítico com LLM (Gemini, Groq, OpenAI, OpenRouter, Ollama) + fallback local"],
+      etl: ["Pipeline ETL", "Gerencie data/sales.csv e execute src/preprocess.py pela interface"],
+    };
+    $$(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        STATE.tab = btn.dataset.tab;
+        $$(".nav-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        $$(".tab-pane").forEach((p) => p.classList.toggle("active", p.id === `tab-${STATE.tab}`));
+        $("#page-title").textContent = TAB_META[STATE.tab][0];
+        $("#page-sub").textContent = TAB_META[STATE.tab][1];
+        $("#filter-bar").style.display = STATE.tab === "etl" ? "none" : "grid";
+      });
+    });
+
+    // Filters
+    for (const key of Object.keys(STATE.filters)) {
+      $(`#f-${key}`).addEventListener("change", (e) => {
+        STATE.filters[key] = e.target.value;
+        STATE.page = 1;
+        fetchDashboard();
+      });
+    }
+    $("#btn-clear-filters").addEventListener("click", () => {
+      for (const key of Object.keys(STATE.filters)) {
+        STATE.filters[key] = "todos";
+        $(`#f-${key}`).value = "todos";
+      }
+      STATE.q = "";
+      $("#search-input").value = "";
+      STATE.page = 1;
+      fetchDashboard();
+    });
+
+    // Chart mode toggle
+    $$(".seg-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        STATE.chartMode = btn.dataset.chartMode;
+        $$(".seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        if (STATE.lastData) renderMonthlyChart(STATE.lastData.charts.monthly);
+      });
+    });
+
+    // Search & table controls
+    let searchTimer;
+    $("#search-input").addEventListener("input", (e) => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        STATE.q = e.target.value;
+        STATE.page = 1;
+        fetchDashboard();
+      }, 240);
+    });
+    $("#page-size").addEventListener("change", (e) => {
+      STATE.pageSize = Number(e.target.value);
+      STATE.page = 1;
+      fetchDashboard();
+    });
+    $("#btn-prev").addEventListener("click", () => {
+      if (STATE.page > 1) { STATE.page--; fetchDashboard(); }
+    });
+    $("#btn-next").addEventListener("click", () => {
+      if (STATE.lastData && STATE.page < STATE.lastData.table.total_pages) {
+        STATE.page++;
+        fetchDashboard();
+      }
+    });
+    $$("thead th[data-sort]").forEach((th) => {
+      th.addEventListener("click", () => {
+        const col = th.dataset.sort;
+        if (STATE.sort === col) STATE.dir = STATE.dir === "asc" ? "desc" : "asc";
+        else { STATE.sort = col; STATE.dir = col === "receita" || col === "data" ? "desc" : "asc"; }
+        STATE.page = 1;
+        fetchDashboard();
+      });
+    });
+
+    // Export
+    $("#btn-export").addEventListener("click", () => {
+      window.location.href = `/api/export?${buildParams().toString()}`;
+      toast("Download do CSV filtrado iniciado!", "ok");
+    });
+
+    // Run ETL
+    async function runETL() {
+      const btns = [$("#btn-run-etl-side"), $("#btn-run-etl-main")];
+      btns.forEach((b) => (b.disabled = true));
+      try {
+        const res = await fetch("/api/preprocess", { method: "POST" });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.output || data.error || "Falha ao executar ETL");
+        toast("Pré-processamento concluído com sucesso!", "ok");
+        STATE.filtersHydrated = false;
+        await fetchDashboard();
+      } catch (err) {
+        toast(`Erro no ETL: ${err.message}`, "err");
+      } finally {
+        btns.forEach((b) => (b.disabled = false));
+      }
+    }
+    $("#btn-run-etl-side").addEventListener("click", runETL);
+    $("#btn-run-etl-main").addEventListener("click", runETL);
+
+    // Upload CSV
+    const dropzone = $("#dropzone");
+    const fileInput = $("#file-input");
+    dropzone.addEventListener("click", () => fileInput.click());
+    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      const file = e.dataTransfer.files[0];
+      if (file) uploadCsv(file);
+    });
+    fileInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (file) uploadCsv(file);
+      fileInput.value = "";
+    });
+
+    async function uploadCsv(file) {
+      if (!file.name.toLowerCase().endsWith(".csv")) {
+        toast("Envie um arquivo com extensão .csv.", "err");
+        return;
+      }
+      try {
+        const content = await file.text();
+        const res = await fetch("/api/upload", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ filename: file.name, content }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || "Erro ao importar CSV");
+        toast(`CSV "${file.name}" (${fmtInt(data.rows)} linhas) importado e processado!`, "ok");
+        STATE.filtersHydrated = false;
+        STATE.page = 1;
+        await fetchDashboard();
+      } catch (err) {
+        toast(`Erro no upload: ${err.message}`, "err");
+      }
+    }
+
+    // ==========================================
+    // CHAT IA ("Converse com os Dados")
+    // ==========================================
+    const CHAT = {
+      history: [],
+      status: null,
+      sending: false,
+    };
+
+    function inlineMd(escaped) {
+      return escaped
+        .replace(/`([^`]+)`/g, "<code>$1</code>")
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
+    }
+
+    function renderMarkdownSafe(raw) {
+      const lines = escapeHtml(String(raw || "")).split(/\r?\n/);
+      const out = [];
+      let inList = false;
+      const closeList = () => {
+        if (inList) { out.push("</ul>"); inList = false; }
+      };
+
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed) { closeList(); continue; }
+        if (trimmed.startsWith("### ")) {
+          closeList();
+          out.push(`<h3>${inlineMd(trimmed.slice(4))}</h3>`);
+        } else if (trimmed.startsWith("## ")) {
+          closeList();
+          out.push(`<h3>${inlineMd(trimmed.slice(3))}</h3>`);
+        } else if (trimmed.startsWith("&gt; ")) {
+          closeList();
+          out.push(`<blockquote>${inlineMd(trimmed.slice(5))}</blockquote>`);
+        } else if (/^[-*]\s+/.test(trimmed)) {
+          if (!inList) { out.push("<ul>"); inList = true; }
+          out.push(`<li>${inlineMd(trimmed.replace(/^[-*]\s+/, ""))}</li>`);
+        } else {
+          closeList();
+          out.push(`<p>${inlineMd(trimmed)}</p>`);
+        }
+      }
+      closeList();
+      return out.join("");
+    }
+
+    function updateChatScopeNote() {
+      const k = STATE.lastData?.kpis;
+      if (!k) return;
+      const active = Object.entries(STATE.filters)
+        .filter(([, v]) => v && v !== "todos")
+        .map(([key, v]) => `${key}=${v}`);
+      const note = active.length
+        ? `Recorte ativo: ${active.join(", ")} (${fmtInt(k.total_rows_filtered)} linhas).`
+        : `Analisando toda a base (${fmtInt(k.total_rows_dataset)} linhas) · filtros do topo se aplicam ao chat.`;
+      $("#chat-scope-note").textContent = note;
+    }
+
+    const origRenderAll = renderAll;
+    renderAll = function (data) {
+      origRenderAll(data);
+      updateChatScopeNote();
+    };
+
+    async function fetchChatStatus() {
+      try {
+        const res = await fetch("/api/chat/status");
+        const st = await res.json();
+        if (!res.ok) return;
+        CHAT.status = st;
+        renderChatStatus(st);
+      } catch (_) {}
+    }
+
+    function renderChatStatus(st) {
+      const isLLM = st.active !== "local";
+      const badge = $("#chat-provider-badge");
+      badge.textContent = st.active_label;
+      badge.className = `badge ${isLLM ? "badge-primary" : "badge-emerald"}`;
+      $("#chat-model-label").textContent = st.active_model || "metrics.py";
+
+      const navBadge = $("#nav-chat-badge");
+      navBadge.textContent = isLLM ? st.active.toUpperCase() : "Local";
+      navBadge.className = `badge ${isLLM ? "badge-primary" : "badge-emerald"}`;
+
+      $("#llm-provider").value = st.selected || "auto";
+      $("#llm-model").value = st.saved_model || "";
+
+      const pills = (st.providers || [])
+        .map((p) => {
+          const ok = p.configured;
+          return `<span class="badge ${ok ? "badge-emerald" : "badge-sky"}" title="${escapeHtml(p.hint)}">${escapeHtml(p.label)}: ${ok ? "Configurado" : "Não configurado"}</span>`;
+        })
+        .join("");
+      $("#provider-pills").innerHTML = pills;
+      updateProviderHint();
+    }
+
+    function updateProviderHint() {
+      const pid = $("#llm-provider").value;
+      const pInfo = CHAT.status?.providers?.find((p) => p.id === pid);
+      const keyLabel = $("#llm-key-label");
+      const modelInput = $("#llm-model");
+      const keyInput = $("#llm-key");
+      const hint = $("#llm-hint-text");
+
+      if (pid === "ollama") {
+        keyLabel.textContent = "URL do Ollama (opcional)";
+        keyInput.placeholder = "http://127.0.0.1:11434";
+      } else if (pInfo) {
+        keyLabel.textContent = `Chave ${pInfo.env_key} (salva no .env)`;
+        keyInput.placeholder = pInfo.configured ? "Chave já configurada — deixe vazio para manter" : "Cole sua chave de API aqui";
+        modelInput.placeholder = `Padrão: ${pInfo.default_model}`;
+        hint.textContent = `Dica: ${pInfo.hint}. O arquivo .env já está no .gitignore.`;
+        return;
+      } else {
+        keyLabel.textContent = "Chave de API (salva no .env)";
+        keyInput.placeholder = "Selecione um provedor para colar a chave";
+        modelInput.placeholder = "Automático do provedor";
+      }
+      hint.textContent = "O arquivo .env já está protegido pelo .gitignore. A chave nunca é exposta na interface.";
+    }
+
+    $("#llm-provider").addEventListener("change", updateProviderHint);
+    $("#btn-toggle-llm-config").addEventListener("click", () => {
+      $("#chat-config").classList.toggle("open");
+    });
+
+    $("#btn-save-llm").addEventListener("click", async () => {
+      const provider = $("#llm-provider").value;
+      const model = $("#llm-model").value.trim();
+      const apiKey = $("#llm-key").value.trim();
+      const btn = $("#btn-save-llm");
+      btn.disabled = true;
+      try {
+        const res = await fetch("/api/chat/config", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ provider, model, api_key: apiKey || null }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || "Falha ao salvar configuração");
+        $("#llm-key").value = "";
+        CHAT.status = data.status;
+        renderChatStatus(data.status);
+        toast(`Configuração salva! Ativo: ${data.status.active_label}`, "ok");
+      } catch (err) {
+        toast(`Erro: ${err.message}`, "err");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    function appendMessage(role, content, meta = {}) {
+      const welcome = $("#chat-welcome");
+      if (welcome) welcome.remove();
+
+      const wrap = document.createElement("div");
+      wrap.className = `msg ${role}`;
+
+      const avatar = document.createElement("div");
+      avatar.className = "msg-avatar";
+      avatar.textContent = role === "user" ? "EU" : "IA";
+
+      const inner = document.createElement("div");
+      inner.style.minWidth = "0";
+
+      const body = document.createElement("div");
+      body.className = "msg-body";
+      if (role === "user") {
+        body.textContent = content;
+      } else {
+        body.innerHTML = renderMarkdownSafe(content);
+        if (meta.table && Array.isArray(meta.table.headers) && Array.isArray(meta.table.rows)) {
+          const tw = document.createElement("div");
+          tw.className = "msg-table-wrap";
+          const ths = meta.table.headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("");
+          const trs = meta.table.rows
+            .map((r) => `<tr>${r.map((c) => `<td class="tabular">${escapeHtml(c)}</td>`).join("")}</tr>`)
+            .join("");
+          tw.innerHTML = `<table><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table>`;
+          body.appendChild(tw);
+        }
+      }
+
+      const metaBar = document.createElement("div");
+      metaBar.className = "msg-meta";
+      if (role === "assistant") {
+        metaBar.innerHTML = `<span>${escapeHtml(meta.provider_label || "DataPilot")} · ${escapeHtml(meta.model || "")}</span>`;
+        const copyBtn = document.createElement("button");
+        copyBtn.className = "copy-link";
+        copyBtn.textContent = "Copiar";
+        copyBtn.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(content);
+            copyBtn.textContent = "Copiado!";
+            setTimeout(() => (copyBtn.textContent = "Copiar"), 1500);
+          } catch (_) {}
+        });
+        metaBar.appendChild(copyBtn);
+      } else {
+        metaBar.textContent = "Você";
+      }
+
+      inner.appendChild(body);
+      inner.appendChild(metaBar);
+      wrap.appendChild(avatar);
+      wrap.appendChild(inner);
+
+      const box = $("#chat-messages");
+      box.appendChild(wrap);
+      box.scrollTop = box.scrollHeight;
+      return wrap;
+    }
+
+    function appendTyping() {
+      const wrap = document.createElement("div");
+      wrap.className = "msg assistant";
+      wrap.innerHTML = `
+        <div class="msg-avatar">IA</div>
+        <div class="msg-body"><div class="typing"><span></span><span></span><span></span></div></div>
+      `;
+      const box = $("#chat-messages");
+      box.appendChild(wrap);
+      box.scrollTop = box.scrollHeight;
+      return wrap;
+    }
+
+    async function sendChatMessage(textOverride) {
+      if (CHAT.sending) return;
+      const input = $("#chat-input");
+      const msg = (textOverride ?? input.value).trim();
+      if (!msg) return;
+
+      input.value = "";
+      input.style.height = "44px";
+      CHAT.sending = true;
+      $("#btn-send-chat").disabled = true;
+
+      appendMessage("user", msg);
+      const typingEl = appendTyping();
+
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: msg,
+            history: CHAT.history.slice(-8),
+            filters: STATE.filters,
+          }),
+        });
+        const data = await res.json();
+        typingEl.remove();
+        if (!res.ok || !data.ok) throw new Error(data.error || "Erro ao processar pergunta");
+
+        CHAT.history.push({ role: "user", content: msg });
+        CHAT.history.push({ role: "assistant", content: data.reply });
+        appendMessage("assistant", data.reply, data);
+      } catch (err) {
+        typingEl.remove();
+        appendMessage("assistant", `> Erro: ${err.message}`, { provider_label: "Sistema", model: "erro" });
+        toast(`Erro no chat: ${err.message}`, "err");
+      } finally {
+        CHAT.sending = false;
+        $("#btn-send-chat").disabled = false;
+        input.focus();
+      }
+    }
+
+    $("#btn-send-chat").addEventListener("click", () => sendChatMessage());
+    $("#chat-input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendChatMessage();
+      }
+    });
+    $("#chat-input").addEventListener("input", (e) => {
+      e.target.style.height = "44px";
+      e.target.style.height = `${Math.min(e.target.scrollHeight, 130)}px`;
+    });
+
+    function bindPromptChips() {
+      $$("#prompt-grid .prompt-chip").forEach((btn) => {
+        btn.addEventListener("click", () => sendChatMessage(btn.dataset.prompt));
+      });
+    }
+    bindPromptChips();
+
+    $("#btn-clear-chat").addEventListener("click", () => {
+      CHAT.history = [];
+      $("#chat-messages").innerHTML = `
+        <div class="chat-welcome" id="chat-welcome">
+          <div class="chat-welcome-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7v4M10 9h4"/></svg>
+          </div>
+          <h3>Converse com os dados de vendas</h3>
+          <p>Faça perguntas em português sobre receita, cancelamentos, produtos, canais, cidades, clientes ou pedidos específicos.</p>
+          <div class="prompt-grid" id="prompt-grid">
+            <button class="prompt-chip" data-prompt="Faça um resumo executivo das vendas">📊 Faça um resumo executivo das vendas</button>
+            <button class="prompt-chip" data-prompt="Qual foi o melhor mês e quanto vendeu?">📅 Qual foi o melhor mês e quanto vendeu?</button>
+            <button class="prompt-chip" data-prompt="Quais os 5 produtos que mais faturaram?">🏆 Quais os 5 produtos que mais faturaram?</button>
+            <button class="prompt-chip" data-prompt="Onde estão os maiores cancelamentos?">⚠️ Onde estão os maiores cancelamentos?</button>
+            <button class="prompt-chip" data-prompt="Compare a receita por canal">🛒 Compare a receita por canal</button>
+            <button class="prompt-chip" data-prompt="Quem são os 5 melhores clientes?">👥 Quem são os 5 melhores clientes?</button>
+          </div>
+        </div>
+      `;
+      bindPromptChips();
+    });
+
+    // Boot
+    fetchDashboard();
+    fetchChatStatus();
+  </script>
+</body>
+</html>

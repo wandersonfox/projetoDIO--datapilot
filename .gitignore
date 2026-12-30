@@ -1,0 +1,14 @@
+# Ambiente e segredos
+.env
+.venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Dados locais
+# Descomente se não quiser versionar arquivos em data/
+# data/*
